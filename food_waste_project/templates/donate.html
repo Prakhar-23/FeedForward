@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donate Food — FeedForward</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+<!-- ── NAVBAR ── -->
+<nav class="navbar">
+  <a href="/" class="nav-brand">
+    <span class="brand-icon">🌿</span>
+    <span class="brand-text">Feed<span>Forward</span></span>
+  </a>
+  <div class="menu-toggle" id="menuToggle">
+    <span></span><span></span><span></span>
+  </div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="/">Home</a></li>
+    <li><a href="/donate" class="active">Donate Food</a></li>
+    <li><a href="/request">Request Food</a></li>
+    <li><a href="/request" class="btn-nav">Request Food</a></li>
+  </ul>
+</nav>
+
+<!-- ── FLASH MESSAGES ── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-container" id="flashContainer">
+      {% for category, message in messages %}
+        <div class="flash-msg {{ category }}" onclick="this.remove()">
+          <span class="flash-icon">{% if category == 'success' %}✅{% else %}⚠️{% endif %}</span>
+          <span class="flash-text">{{ message }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- ── FORM PAGE ── -->
+<div class="form-page">
+
+  <!-- LEFT PANEL -->
+  <div class="form-left">
+    <div class="form-left-content">
+      <span class="form-emoji">🤲</span>
+      <h2>Share Your Surplus Food</h2>
+      <p>Your extra food can be someone's meal today. Fill in the details and we'll connect you with people who need it most in your area.</p>
+      <ul class="form-tips">
+        <li><span class="tip-dot"></span> List any quantity — even small amounts help</li>
+        <li><span class="tip-dot"></span> Cooked food, raw ingredients, packaged items all count</li>
+        <li><span class="tip-dot"></span> Add pickup location clearly so recipients can find you</li>
+        <li><span class="tip-dot"></span> Mention expiry date for freshness transparency</li>
+        <li><span class="tip-dot"></span> Your donation stays listed until marked claimed</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL — FORM -->
+  <div class="form-right">
+    <div class="form-heading">
+      <a href="/" class="back-link">← Back to Home</a>
+      <h1>Add a Donation</h1>
+      <p>Fields marked <span style="color:#e63946">*</span> are required</p>
+    </div>
+
+    <form method="POST" action="/donate" id="donateForm">
+
+      <div class="form-grid">
+
+        <!-- Food Name -->
+        <div class="form-group">
+          <label>Food Name <span class="required">*</span></label>
+          <input type="text" name="food_name" placeholder="e.g. Biryani, Rice, Fruits…" required />
+        </div>
+
+        <!-- Donor Name -->
+        <div class="form-group">
+          <label>Your Name <span class="required">*</span></label>
+          <input type="text" name="donor_name" placeholder="e.g. Priya Sharma" required />
+        </div>
+
+        <!-- Quantity -->
+        <div class="form-group">
+          <label>Quantity <span class="required">*</span></label>
+          <input type="text" name="quantity" placeholder="e.g. 5 kg, Serves 10, 3 packets…" required />
+        </div>
+
+        <!-- Food Type -->
+        <div class="form-group">
+          <label>Food Category</label>
+          <select name="food_type">
+            <option value="Other">Select category</option>
+            <option value="Cooked Food">🍲 Cooked Food</option>
+            <option value="Vegetables">🥦 Vegetables</option>
+            <option value="Fruits">🍎 Fruits</option>
+            <option value="Grains">🌾 Grains & Pulses</option>
+            <option value="Dairy">🥛 Dairy</option>
+            <option value="Bakery">🍞 Bakery & Snacks</option>
+            <option value="Other">📦 Other</option>
+          </select>
+        </div>
+
+        <!-- Location -->
+        <div class="form-group full">
+          <label>Pickup Location <span class="required">*</span></label>
+          <input type="text" name="location" placeholder="e.g. Sector 12, Noida, UP — near Metro Station" required />
+        </div>
+
+        <!-- Expiry Date -->
+        <div class="form-group">
+          <label>Best Before / Expiry Date</label>
+          <input type="date" name="expiry_date" />
+        </div>
+
+        <!-- Notes -->
+        <div class="form-group full">
+          <label>Additional Notes</label>
+          <textarea name="notes" placeholder="Storage instructions, allergens, best time for pickup, contact preference…"></textarea>
+        </div>
+
+      </div>
+
+      <div class="form-footer">
+        <p class="disclaimer">By submitting, you confirm the information is accurate and food is safe for consumption.</p>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <a href="/" class="btn btn-outline">Cancel</a>
+          <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+            <span id="btnText">🤲 Submit Donation</span>
+          </button>
+        </div>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- ── FOOTER ── -->
+<footer class="footer">
+  <p>Made with 💚 by <strong>FeedForward</strong> &nbsp;|&nbsp; Fighting food waste, one meal at a time</p>
+</footer>
+
+<script>
+  // Mobile nav toggle
+  document.getElementById('menuToggle').addEventListener('click', () => {
+    document.getElementById('navLinks').classList.toggle('open');
+  });
+
+  // Set minimum date to today for expiry date
+  const expiryInput = document.querySelector('input[name="expiry_date"]');
+  if (expiryInput) {
+    const today = new Date().toISOString().split('T')[0];
+    expiryInput.setAttribute('min', today);
+  }
+
+  // Button loading state on submit
+  document.getElementById('donateForm').addEventListener('submit', function () {
+    const btn = document.getElementById('submitBtn');
+    const txt = document.getElementById('btnText');
+    btn.disabled = true;
+    txt.textContent = '⏳ Submitting…';
+    btn.style.opacity = '0.75';
+  });
+
+  // Auto-dismiss flash messages
+  setTimeout(() => {
+    const c = document.getElementById('flashContainer');
+    if (c) { c.style.opacity = '0'; c.style.transition = 'opacity 0.5s'; setTimeout(() => c.remove(), 500); }
+  }, 4000);
+</script>
+
+</body>
+</html>

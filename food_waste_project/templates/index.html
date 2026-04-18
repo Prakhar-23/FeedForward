@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FeedForward — Food Waste Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+<!-- ── NAVBAR ── -->
+<nav class="navbar">
+  <a href="/" class="nav-brand">
+    <span class="brand-icon">🌿</span>
+    <span class="brand-text">Feed<span>Forward</span></span>
+  </a>
+  <div class="menu-toggle" id="menuToggle">
+    <span></span><span></span><span></span>
+  </div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="/" class="active">Home</a></li>
+    <li><a href="/donate">Donate Food</a></li>
+    <li><a href="/request">Request Food</a></li>
+    <li><a href="/donate" class="btn-nav">+ Add Donation</a></li>
+  </ul>
+</nav>
+
+<!-- ── FLASH MESSAGES ── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-container" id="flashContainer">
+      {% for category, message in messages %}
+        <div class="flash-msg {{ category }}" onclick="this.remove()">
+          <span class="flash-icon">{% if category == 'success' %}✅{% else %}⚠️{% endif %}</span>
+          <span class="flash-text">{{ message }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="hero-badge">🌍 &nbsp; Zero Waste Initiative</div>
+  <h1>Share Food. <em>Reduce Waste.</em><br>Feed Communities.</h1>
+  <p>Connect surplus food with people who need it most. Every donation makes a difference — no food should go to waste.</p>
+  <div class="hero-cta">
+    <a href="/donate" class="btn btn-primary btn-lg">🤲 Donate Food</a>
+    <a href="/request" class="btn btn-secondary btn-lg">🙏 Request Food</a>
+  </div>
+</section>
+
+<!-- ── STATS ── -->
+<div class="stats-strip">
+  <div class="stat-item">
+    <span class="stat-num">{{ donations | length }}</span>
+    <span class="stat-label">Total Donations</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num">{{ donations | selectattr('status', 'equalto', 'Available') | list | length }}</span>
+    <span class="stat-label">Available Now</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num">{{ donations | selectattr('status', 'equalto', 'Claimed') | list | length }}</span>
+    <span class="stat-label">Meals Claimed</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num">{{ requests | length }}</span>
+    <span class="stat-label">Open Requests</span>
+  </div>
+</div>
+
+<!-- ── MAIN CONTENT ── -->
+<main class="main-content">
+
+  <!-- DONATIONS SECTION -->
+  <div class="section-header">
+    <div class="section-title">
+      <span>🥦 Available Now</span>
+      Food Donations
+      <span class="count-badge">{{ donations | length }}</span>
+    </div>
+    <a href="/donate" class="btn btn-primary">+ Add Donation</a>
+  </div>
+
+  {% if donations %}
+    <div class="cards-grid">
+      {% for d in donations | reverse %}
+        <div class="card">
+          <div class="card-header">
+            <div style="display:flex; gap:12px; align-items:flex-start; flex:1; min-width:0;">
+              <div class="card-icon">
+                {% if d.food_type == 'Vegetables' %}🥦
+                {% elif d.food_type == 'Fruits' %}🍎
+                {% elif d.food_type == 'Grains' %}🌾
+                {% elif d.food_type == 'Cooked Food' %}🍲
+                {% elif d.food_type == 'Dairy' %}🥛
+                {% elif d.food_type == 'Bakery' %}🍞
+                {% else %}🥡{% endif %}
+              </div>
+              <div style="min-width:0;">
+                <div class="card-title">{{ d.food_name }}</div>
+                <div class="card-donor">by {{ d.donor_name }}</div>
+              </div>
+            </div>
+            <span class="badge {% if d.status == 'Available' %}badge-available{% else %}badge-claimed{% endif %}">
+              {% if d.status == 'Available' %}● Available{% else %}✓ Claimed{% endif %}
+            </span>
+          </div>
+
+          <div class="card-meta">
+            <div class="meta-chip"><span class="icon">📦</span>{{ d.quantity }}</div>
+            <div class="meta-chip"><span class="icon">📍</span>{{ d.location }}</div>
+            {% if d.food_type %}<div class="meta-chip"><span class="icon">🏷️</span>{{ d.food_type }}</div>{% endif %}
+            {% if d.expiry_date %}<div class="meta-chip"><span class="icon">📅</span>{{ d.expiry_date }}</div>{% endif %}
+          </div>
+
+          {% if d.notes %}
+            <p class="card-notes">"{{ d.notes }}"</p>
+          {% endif %}
+
+          <div class="card-footer">
+            <div class="card-time">🕐 {{ d.timestamp }}</div>
+            <div class="card-actions">
+              {% if d.status == 'Available' %}
+                <a href="/claim/{{ d.id }}" class="btn btn-claim btn-sm">Mark Claimed</a>
+              {% endif %}
+              <a href="/delete/{{ d.id }}"
+                 class="btn btn-danger btn-sm"
+                 onclick="return confirm('Remove this donation?')">Delete</a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon">🥗</span>
+      <h3>No donations yet</h3>
+      <p>Be the first to share surplus food with your community!</p>
+      <a href="/donate" class="btn btn-primary">Donate Now</a>
+    </div>
+  {% endif %}
+
+  <hr class="section-divider" />
+
+  <!-- REQUESTS SECTION -->
+  <div class="section-header">
+    <div class="section-title">
+      <span>🙏 Community Needs</span>
+      Food Requests
+      <span class="count-badge">{{ requests | length }}</span>
+    </div>
+    <a href="/request" class="btn btn-amber">+ Post Request</a>
+  </div>
+
+  {% if requests %}
+    <div class="cards-grid">
+      {% for r in requests | reverse %}
+        <div class="card request-card">
+          <div class="card-header">
+            <div style="display:flex; gap:12px; align-items:flex-start; flex:1; min-width:0;">
+              <div class="card-icon">🙏</div>
+              <div style="min-width:0;">
+                <div class="card-title">{{ r.food_needed }}</div>
+                <div class="card-donor">by {{ r.requester_name }}</div>
+              </div>
+            </div>
+            <span class="badge {% if r.urgency == 'High' or r.urgency == 'Urgent' %}badge-urgent{% else %}badge-open{% endif %}">
+              {% if r.urgency == 'High' or r.urgency == 'Urgent' %}🔴 Urgent{% else %}🔵 Open{% endif %}
+            </span>
+          </div>
+
+          <div class="card-meta">
+            {% if r.quantity %}<div class="meta-chip"><span class="icon">📦</span>{{ r.quantity }}</div>{% endif %}
+            <div class="meta-chip"><span class="icon">📍</span>{{ r.location }}</div>
+            {% if r.people_count %}<div class="meta-chip"><span class="icon">👥</span>{{ r.people_count }} people</div>{% endif %}
+            <div class="meta-chip"><span class="icon">📞</span>{{ r.contact }}</div>
+          </div>
+
+          <div class="card-footer">
+            <div class="card-time">🕐 {{ r.timestamp }}</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon">🤝</span>
+      <h3>No open requests</h3>
+      <p>Need food assistance? Post a request and donors will reach out!</p>
+      <a href="/request" class="btn btn-amber">Request Food</a>
+    </div>
+  {% endif %}
+
+</main>
+
+<!-- ── HOW IT WORKS ── -->
+<section class="how-section">
+  <h2>How FeedForward Works</h2>
+  <p class="sub">Simple steps to reduce food waste and feed communities</p>
+  <div class="steps-row">
+    <div class="step">
+      <div class="step-num">1</div>
+      <span class="step-emoji">🥘</span>
+      <h4>List Surplus Food</h4>
+      <p>Have leftover food? Add a donation in seconds.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <span class="step-emoji">🔔</span>
+      <h4>Get Matched</h4>
+      <p>Nearby recipients see your listing instantly.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <span class="step-emoji">🤝</span>
+      <h4>Connect & Share</h4>
+      <p>Coordinate pickup via the contact details provided.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <span class="step-emoji">🌱</span>
+      <h4>Impact Grows</h4>
+      <p>Every share reduces waste and builds community.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer class="footer">
+  <p>Made with 💚 by <strong>FeedForward</strong> &nbsp;|&nbsp; Fighting food waste, one meal at a time &nbsp;|&nbsp;
+  <a href="/donate">Donate</a> &nbsp;·&nbsp; <a href="/request">Request</a></p>
+</footer>
+
+<script>
+  // Mobile nav toggle
+  document.getElementById('menuToggle').addEventListener('click', () => {
+    document.getElementById('navLinks').classList.toggle('open');
+  });
+
+  // Auto-dismiss flash messages after 4 seconds
+  setTimeout(() => {
+    const container = document.getElementById('flashContainer');
+    if (container) {
+      container.style.transition = 'opacity 0.5s ease';
+      container.style.opacity = '0';
+      setTimeout(() => container.remove(), 500);
+    }
+  }, 4000);
+</script>
+
+</body>
+</html>

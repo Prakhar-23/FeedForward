@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Request Food — FeedForward</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>
+    /* Override form-left accent colour for requests page */
+    .form-left {
+      background: linear-gradient(145deg, #3d2b0a, #7c4f1a);
+    }
+    .form-left .tip-dot { background: var(--amber); }
+    .step-num { background: var(--amber) !important; }
+  </style>
+</head>
+<body>
+
+<!-- ── NAVBAR ── -->
+<nav class="navbar">
+  <a href="/" class="nav-brand">
+    <span class="brand-icon">🌿</span>
+    <span class="brand-text">Feed<span>Forward</span></span>
+  </a>
+  <div class="menu-toggle" id="menuToggle">
+    <span></span><span></span><span></span>
+  </div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="/">Home</a></li>
+    <li><a href="/donate">Donate Food</a></li>
+    <li><a href="/request" class="active">Request Food</a></li>
+    <li><a href="/donate" class="btn-nav">Donate Food</a></li>
+  </ul>
+</nav>
+
+<!-- ── FLASH MESSAGES ── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-container" id="flashContainer">
+      {% for category, message in messages %}
+        <div class="flash-msg {{ category }}" onclick="this.remove()">
+          <span class="flash-icon">{% if category == 'success' %}✅{% else %}⚠️{% endif %}</span>
+          <span class="flash-text">{{ message }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- ── FORM PAGE ── -->
+<div class="form-page">
+
+  <!-- LEFT PANEL -->
+  <div class="form-left">
+    <div class="form-left-content">
+      <span class="form-emoji">🙏</span>
+      <h2>Request Food Assistance</h2>
+      <p>Need food for yourself, your family, or your organisation? Post a request and our community of donors will connect with you directly.</p>
+      <ul class="form-tips">
+        <li><span class="tip-dot"></span> NGOs, shelters, and individuals are all welcome</li>
+        <li><span class="tip-dot"></span> Be specific about what food is needed</li>
+        <li><span class="tip-dot"></span> Mention the number of people to be served</li>
+        <li><span class="tip-dot"></span> Mark urgency accurately so donors prioritise</li>
+        <li><span class="tip-dot"></span> Provide a reachable contact number</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL — FORM -->
+  <div class="form-right">
+    <div class="form-heading">
+      <a href="/" class="back-link">← Back to Home</a>
+      <h1>Post a Food Request</h1>
+      <p>Fields marked <span style="color:#e63946">*</span> are required</p>
+    </div>
+
+    <form method="POST" action="/request" id="requestForm">
+
+      <div class="form-grid">
+
+        <!-- Name -->
+        <div class="form-group">
+          <label>Your Name / Organisation <span class="required">*</span></label>
+          <input type="text" name="requester_name" placeholder="e.g. Asha NGO / Ramesh Kumar" required />
+        </div>
+
+        <!-- Contact -->
+        <div class="form-group">
+          <label>Contact Number <span class="required">*</span></label>
+          <input type="tel" name="contact" placeholder="e.g. 9876543210" required />
+        </div>
+
+        <!-- Food Needed -->
+        <div class="form-group">
+          <label>Food Required <span class="required">*</span></label>
+          <input type="text" name="food_needed" placeholder="e.g. Rice, cooked meals, vegetables…" required />
+        </div>
+
+        <!-- Quantity -->
+        <div class="form-group">
+          <label>Quantity Needed</label>
+          <input type="text" name="quantity" placeholder="e.g. 10 kg, Meals for 30…" />
+        </div>
+
+        <!-- Location -->
+        <div class="form-group full">
+          <label>Delivery / Collection Location <span class="required">*</span></label>
+          <input type="text" name="location" placeholder="e.g. Lajpat Nagar, Delhi — near Community Hall" required />
+        </div>
+
+        <!-- People Count -->
+        <div class="form-group">
+          <label>Number of People to Feed</label>
+          <input type="number" name="people_count" placeholder="e.g. 25" min="1" />
+        </div>
+
+        <!-- Urgency -->
+        <div class="form-group">
+          <label>Urgency Level</label>
+          <select name="urgency">
+            <option value="Normal">Normal — within a few days</option>
+            <option value="High">High — needed today/tomorrow</option>
+            <option value="Urgent">Urgent — needed immediately</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div class="form-footer">
+        <p class="disclaimer">Your contact details will be visible to donors. Please ensure they are accurate.</p>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <a href="/" class="btn btn-outline">Cancel</a>
+          <button type="submit" class="btn btn-amber btn-lg" id="submitBtn">
+            <span id="btnText">🙏 Submit Request</span>
+          </button>
+        </div>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- ── FOOTER ── -->
+<footer class="footer">
+  <p>Made with 💚 by <strong>FeedForward</strong> &nbsp;|&nbsp; Fighting food waste, one meal at a time</p>
+</footer>
+
+<script>
+  document.getElementById('menuToggle').addEventListener('click', () => {
+    document.getElementById('navLinks').classList.toggle('open');
+  });
+
+  document.getElementById('requestForm').addEventListener('submit', function () {
+    const btn = document.getElementById('submitBtn');
+    const txt = document.getElementById('btnText');
+    btn.disabled = true;
+    txt.textContent = '⏳ Submitting…';
+    btn.style.opacity = '0.75';
+  });
+
+  setTimeout(() => {
+    const c = document.getElementById('flashContainer');
+    if (c) { c.style.opacity = '0'; c.style.transition = 'opacity 0.5s'; setTimeout(() => c.remove(), 500); }
+  }, 4000);
+</script>
+
+</body>
+</html>
